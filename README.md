@@ -63,6 +63,13 @@ Abra as páginas no PhotoCraft, pelo atalho, e peça ao Claude, por exemplo:
 
 O Claude mostra a lista de traduções antes de aplicar. Ele limpa numa cópia da camada original, chamada "Limpeza", e põe o texto em camadas de texto editáveis. No fim de cada página, confina a limpeza aos balões. Quem salva o arquivo é você.
 
+## Encontrou um erro ou tem uma ideia?
+
+Este projeto é aberto a contribuições. Para participar:
+- **Erro**: abra uma [issue de erro](../../issues/new?template=erro.md). Diga o que você pediu ao Claude, o que aconteceu e o que esperava, e anexe uma captura de tela. Informe também as versões do PhotoCraft e do plugin. Não envie arquivos de token nem dados pessoais.
+- **Ideia ou melhoria**: abra uma [issue de ideia](../../issues/new?template=ideia.md). Pode ser uma ferramenta nova, um ajuste na skill ou uma regra de tradução.
+- **Código**: pull requests são bem-vindos. Descreva o que mudou e como você testou.
+
 ## Segurança
 
 - O canal escuta só em `127.0.0.1`.
