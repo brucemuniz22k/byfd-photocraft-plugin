@@ -89,6 +89,10 @@ def amostrar_cores(ch, args):
         r = {'caixa': box, 'dentro_de_balao': b is not None}
         if b is not None:
             r['fundo'] = pg.cor_fundo(b['fundo'], b['interior'])
+            # dentro do balão, "contorno" da cor do fundo é só o fundo em volta das letras
+            if contorno and ref is not None and I.dist_cor(
+                    I.np.array([int(contorno['cor'][i:i + 2], 16) for i in (1, 3, 5)], float), ref) < 30:
+                contorno = None
             r['balao'] = list(b['bbox'])
             if b['aberto']:
                 r['balao_aberto'] = True
@@ -124,17 +128,25 @@ def limpar_baloes(ch, args):
         if b is None:
             fora.append(box)
             continue
-        if b['id'] in ja:
-            ja[b['id']]['caixas'].append(box)
-            continue
         interior = b['interior']
         if expandir:
             interior = I.ndi.binary_dilation(interior, I.disco(expandir))
+        if b['id'] in ja:
+            # mesmo balão (ex.: balão duplo com uma caixa em cada lóbulo): soma o interior calculado
+            # para esta caixa, senão o texto dela pode ficar fora da área limpa
+            ja[b['id']]['caixas'].append(box)
+            ja[b['id']]['_interior'] |= interior
+            yy, xx = I.np.nonzero(ja[b['id']]['_interior'])
+            ja[b['id']]['balao'] = [int(xx.min()), int(yy.min()), int(xx.max()) + 1, int(yy.max()) + 1]
+            continue
         fundo = pg.cor_fundo(b['fundo'], interior)
         item = {'caixas': [box], 'balao': list(b['bbox']), 'fundo': fundo, 'aberto': b['aberto'],
                 '_interior': interior}
         if not fundo['liso'] and fundo.get('complexo'):
             item['aviso'] = 'degradê irregular: confira o resultado e retoque com pincel macio'
+        if b.get('cobre_letras', 1.0) < 0.97:
+            item['aviso'] = ('a área limpa não cobre todas as letras da caixa: pode sobrar texto; confira '
+                             'e retoque (ou rode com expandir=1)')
         if b['aberto']:
             item['aviso'] = 'balão sem borda: limpei só em volta do texto; confira'
         ja[b['id']] = item
@@ -208,12 +220,21 @@ def _ajustar_caixa(pg, box):
             continue  # grande demais para ser letra
         pedacos.append((sx.start, sy.start, sx.stop, sy.stop))
     x0, y0, x1, y1 = x, y, x + w, y + h
-    alt = h
+    # altura de UMA letra (não da caixa): pedaços que já estão dentro da caixa
+    hs = sorted(py1 - py0 for px0, py0, px1, py1 in pedacos
+                if px0 >= x0 and px1 <= x1 and py0 >= y0 and py1 <= y1 and py1 - py0 >= 4)
+    alt = float(hs[int(0.7 * (len(hs) - 1))]) if hs else float(min(h, 40))
+    # a caixa só cresce o bastante para pegar letras cortadas: no máximo ~2 letras para cada lado
+    # (sem isso, pedaço que encosta em pedaço vai puxando letras de balões vizinhos)
+    cresce = int(2 * alt) + 2
+    lim = (x - cresce, y - cresce, x + w + cresce, y + h + cresce)
     mudou = True
     while mudou:
         mudou = False
         for px0, py0, px1, py1 in pedacos:
             if px0 >= x0 and px1 <= x1 and py0 >= y0 and py1 <= y1:
+                continue
+            if px0 < lim[0] or py0 < lim[1] or px1 > lim[2] or py1 > lim[3]:
                 continue
             ph = py1 - py0
             toca = not (px1 <= x0 or px0 >= x1 or py1 <= y0 or py0 >= y1)
@@ -287,6 +308,30 @@ def remover_texto_arte(ch, args):
         mg = max(margem, contorno['largura_px'] + 2) if contorno else margem
         m = I.ndi.binary_dilation(letras, I.disco(max(1, mg)))
         m = I.ndi.binary_fill_holes(I.ndi.binary_closing(m, I.disco(2)))
+        # a margem só pode pegar letra, cor do contorno (ou do fundo, sem contorno) e o
+        # antisserrilhado entre eles: borda de balão e traço da arte perto das letras ficam de fora
+        np_ = I.np
+        cor_c = contorno['cor'] if contorno else (I.hexcor(ref) if ref is not None else None)
+        if cor_c is not None:
+            cc = np_.array([int(cor_c[i:i + 2], 16) for i in (1, 3, 5)], float)
+            ct = np_.array([int(cor[i:i + 2], 16) for i in (1, 3, 5)], float)
+            ys, xs = np_.nonzero(m)
+            y0_, y1_, x0_, x1_ = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+            rgb = pg.rgb[y0_:y1_, x0_:x1_]
+            # pixel "entre" letra e contorno: perto do segmento que liga as duas cores
+            d = ct - cc
+            t = np_.clip(((rgb - cc) @ d) / max(float(d @ d), 1.0), 0, 1)
+            entre = I.dist_cor(rgb, cc + t[..., None] * d) < 40
+            perto_letra = I.ndi.binary_dilation(letras[y0_:y1_, x0_:x1_], I.disco(2))
+            ok = entre | perto_letra
+            # só a parte ligada às letras (fundo/contorno contínuo), sem ilhas soltas
+            sub = m[y0_:y1_, x0_:x1_] & ok
+            lab_, n_ = I.ndi.label(sub)
+            if n_:
+                liga = np_.unique(lab_[letras[y0_:y1_, x0_:x1_] & sub])
+                sub = np_.isin(lab_, liga[liga > 0])
+            m = np_.zeros_like(m)
+            m[y0_:y1_, x0_:x1_] = sub
         a = {'caixa': box, '_m': m, 'pixels': int(m.sum())}
         if box2 != box:
             a['caixa_ajustada'] = box2

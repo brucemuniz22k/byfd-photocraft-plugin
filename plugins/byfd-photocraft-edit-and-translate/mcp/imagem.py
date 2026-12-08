@@ -81,47 +81,50 @@ class Pagina:
         return self._lab
 
     # ---------- balão ----------
-    def balao(self, box, cobertura_min=0.25, fecho=5, buraco_max=15000, margem_aberto=None):
-        """Interior do balão que contém a caixa de texto `box` [x, y, w, h].
+    def _cor_rotulo(self, j, max_amostras=4000):
+        sl = self._objs[j - 1]
+        m = self._lab[sl] == j
+        cols = self.rgb[sl][m]
+        if len(cols) > max_amostras:
+            cols = cols[np.random.default_rng(0).choice(len(cols), max_amostras, replace=False)]
+        return np.median(cols, 0)
 
-        Devolve None quando a caixa não está num balão (texto sobre a arte), ou um dict com:
-          interior: máscara (H×W) do interior, letras incluídas;
-          fundo: máscara só dos pixels de fundo (sem letras), usada para medir a cor;
-          bbox: (x0, y0, x1, y1) do interior; id: rótulo do balão; aberto: True se o balão não
-          tem borda fechada e a limpeza foi limitada à volta do texto.
-        """
-        c = caixa_ok(box, self.W, self.H)
-        if not c:
-            return None
+    def _juntar_tiras(self, comp, k, ids, c, dist_max=18.0, frac_min=0.1, area_max=9.0):
+        """Soma a `comp` (rótulo k) as outras regiões lisas da caixa que são pedaços do mesmo balão
+        (ex.: a metade de cima e a de baixo, separadas pelas linhas de texto).
+
+        Um pedaço entra se tem a mesma cor de fundo, não é muito maior que a caixa e tem ao menos
+        `frac_min` dos pixels dentro da caixa. Arte lisa que só encosta no canto da caixa (balão
+        oval, caixa retangular) ou o balão vizinho que a caixa pega de raspão ficam com ~1-6%.
+        Devolve (comp, local); local=False quando k é uma região grande (página, arte lisa)."""
         x0, y0, x1, y1 = c
-        lab = self.rotulos()
-        sub = lab[y0:y1, x0:x1]
-        ids, counts = np.unique(sub[sub > 0], return_counts=True)
-        if not len(ids):
-            return None
-        k = int(ids[np.argmax(counts)])
-        if counts.max() / float(sub.size) < cobertura_min:
-            return None
-        sl = self._objs[k - 1]
-        comp = np.zeros((self.H, self.W), bool)
-        comp[sl] = lab[sl] == k
-        ys, xs = sl
-        area_bbox = (ys.stop - ys.start) * (xs.stop - xs.start)
-        toca_borda = ys.start == 0 or xs.start == 0 or ys.stop == self.H or xs.stop == self.W
-        aberto = area_bbox > 0.35 * self.W * self.H or (toca_borda and area_bbox > 0.08 * self.W * self.H)
-        if aberto:
-            # balão sem borda (ou que vaza para o fundo da página): só em volta do texto, e só se a
-            # volta do texto for mesmo fundo liso (senão é texto sobre a arte)
-            anel = np.zeros_like(comp)
-            anel[max(0, y0 - 10):y1 + 10, max(0, x0 - 10):x1 + 10] = True
-            anel[y0:y1, x0:x1] = False
-            if (comp & anel).sum() < 0.85 * anel.sum():
-                return None
-            m = margem_aberto if margem_aberto is not None else int(0.35 * min(x1 - x0, y1 - y0)) + 8
-            lim = np.zeros_like(comp)
-            lim[max(0, y0 - m):y1 + m, max(0, x0 - m):x1 + m] = True
-            comp &= lim
-        fundo = comp.copy()
+        lim = area_max * (x1 - x0) * (y1 - y0)
+
+        def area(s):
+            return (s[0].stop - s[0].start) * (s[1].stop - s[1].start)
+
+        if area(self._objs[k - 1]) > lim:
+            return comp, False  # região grande: fica como estava
+        cor_k = self._cor_rotulo(k)
+        sub = self._lab[y0:y1, x0:x1]
+        for j in ids:
+            j = int(j)
+            if j == k:
+                continue
+            sj = self._objs[j - 1]
+            if area(sj) > lim:
+                continue
+            pedaco = self._lab[sj] == j
+            if (sub == j).sum() < frac_min * pedaco.sum():
+                continue
+            if dist_cor(self._cor_rotulo(j), cor_k) > dist_max:
+                continue
+            comp[sj] |= pedaco
+        return comp, True
+
+    def _fechar(self, comp, c, fecho, buraco_max):
+        """Interior do balão: fecho morfológico das regiões lisas e buracos (letras) tapados."""
+        x0, y0, x1, y1 = c
         yy, xx = np.nonzero(comp)
         pad = fecho + 3
         by0, by1 = max(0, yy.min() - pad), min(self.H, yy.max() + pad + 1)
@@ -142,11 +145,92 @@ class Pagina:
             fechado |= tapar[hl]
         interior = np.zeros((self.H, self.W), bool)
         interior[by0:by1, bx0:bx1] = fechado[pad:-pad, pad:-pad]
+        return interior
+
+    def balao(self, box, cobertura_min=0.25, fecho=5, buraco_max=15000, margem_aberto=None):
+        """Interior do balão que contém a caixa de texto `box` [x, y, w, h].
+
+        Devolve None quando a caixa não está num balão (texto sobre a arte), ou um dict com:
+          interior: máscara (H×W) do interior, letras incluídas;
+          fundo: máscara só dos pixels de fundo (sem letras), usada para medir a cor;
+          bbox: (x0, y0, x1, y1) do interior; id: rótulo do balão; aberto: True se o balão não
+          tem borda fechada e a limpeza foi limitada à volta do texto.
+        """
+        c = caixa_ok(box, self.W, self.H)
+        if not c:
+            return None
+        x0, y0, x1, y1 = c
+        lab = self.rotulos()
+        sub = lab[y0:y1, x0:x1]
+        ids, counts = np.unique(sub[sub > 0], return_counts=True)
+        if not len(ids):
+            return None
+        k = int(ids[np.argmax(counts)])
+        sl = self._objs[k - 1]
+        comp = np.zeros((self.H, self.W), bool)
+        comp[sl] = lab[sl] == k
+        # Letras grandes com linhas juntas partem o interior do balão em tiras (o filtro de região
+        # lisa corta os corredores estreitos entre as linhas e a borda). Junta as tiras de mesma cor
+        # que tocam a caixa e não saem da vizinhança dela; o fecho abaixo religa as tiras.
+        comp, local = self._juntar_tiras(comp, k, ids, (x0, y0, x1, y1))
+        # texto denso cobre quase toda a caixa: num balão pequeno basta um pouco de fundo nela
+        # (a checagem do interior, mais abaixo, é a que garante que é balão)
+        if comp[y0:y1, x0:x1].mean() < (min(cobertura_min, 0.1) if local else cobertura_min):
+            return None
+        yy0, xx0 = np.nonzero(comp)
+        ys = slice(int(yy0.min()), int(yy0.max()) + 1)
+        xs = slice(int(xx0.min()), int(xx0.max()) + 1)
+        area_bbox = (ys.stop - ys.start) * (xs.stop - xs.start)
+        toca_borda = ys.start == 0 or xs.start == 0 or ys.stop == self.H or xs.stop == self.W
+        aberto = area_bbox > 0.35 * self.W * self.H or (toca_borda and area_bbox > 0.08 * self.W * self.H)
+        if aberto:
+            # balão sem borda (ou que vaza para o fundo da página): só em volta do texto, e só se a
+            # volta do texto for mesmo fundo liso (senão é texto sobre a arte)
+            anel = np.zeros_like(comp)
+            anel[max(0, y0 - 10):y1 + 10, max(0, x0 - 10):x1 + 10] = True
+            anel[y0:y1, x0:x1] = False
+            if (comp & anel).sum() < 0.85 * anel.sum():
+                return None
+            m = margem_aberto if margem_aberto is not None else int(0.35 * min(x1 - x0, y1 - y0)) + 8
+            lim = np.zeros_like(comp)
+            lim[max(0, y0 - m):y1 + m, max(0, x0 - m):x1 + m] = True
+            comp &= lim
+        fundo = comp.copy()
+        interior = self._fechar(comp, (x0, y0, x1, y1), fecho, buraco_max)
+        # letras = pixels da caixa fora das regiões lisas e bem mais escuros (ou claros) que o fundo
+        lum_fundo = float(np.median(self.lum[comp]))
+        escuro = (lab[y0:y1, x0:x1] == 0) & (np.abs(self.lum[y0:y1, x0:x1] - lum_fundo) > 60)
+        # letras = traços escuros que não saem da caixa; borda do balão e traços da arte que entram
+        # nos cantos da caixa atravessam a beirada dela e não contam
+        tl, tn = ndi.label(escuro)
+        if tn:
+            beirada = np.unique(np.concatenate([tl[0], tl[-1], tl[:, 0], tl[:, -1]]))
+            letras = escuro & ~np.isin(tl, beirada[beirada > 0])
+        else:
+            letras = escuro
+
+        def cobre_letras(m):
+            return float(m[y0:y1, x0:x1][letras].mean()) if letras.any() else 1.0
+
+        # Letras grandes ou linhas juntas deixam faixas de texto que o fecho normal não tapa (sobraria
+        # texto). Em balão pequeno, fecha com raios maiores, mas só DENTRO da caixa do texto (+4 px):
+        # fora dela fica o fecho normal, para não cobrir pontas e bicos da borda do balão.
+        if local and cobre_letras(interior) < 0.99:
+            perto = np.zeros_like(interior)
+            perto[max(0, y0 - 4):y1 + 4, max(0, x0 - 4):x1 + 4] = True
+            base = interior
+            for r in (8, 11, 14, 18, 24, 30):
+                if r <= fecho:
+                    continue
+                interior = base | (self._fechar(comp, (x0, y0, x1, y1), r, buraco_max) & perto)
+                if cobre_letras(interior) >= 0.99:
+                    break
+        cobre = cobre_letras(interior)
         # a caixa do texto tem que ficar dentro do balão; se não, é texto sobre a arte
         if interior[y0:y1, x0:x1].mean() < 0.8:
             return None
         yy, xx = np.nonzero(interior)
-        return {'interior': interior, 'fundo': fundo, 'id': k, 'aberto': bool(aberto),
+        return {'interior': interior, 'fundo': fundo, 'id': k, 'aberto': bool(aberto), 'cobre_letras': cobre,
                 'bbox': (int(xx.min()), int(yy.min()), int(xx.max()) + 1, int(yy.max()) + 1)}
 
     # ---------- cor do fundo ----------
@@ -210,7 +294,12 @@ class Pagina:
             m = ~fundo[y0:y1, x0:x1] & (dist_cor(reg, ref) > limiar)
         else:
             borda = np.concatenate([reg[0], reg[-1], reg[:, 0], reg[:, -1]])
-            ref = np.median(borda, 0)
+            # cor MAIS FREQUENTE da moldura (não a mediana): se um lado da caixa pega arte ou a borda
+            # do balão, a mediana vira um cinza que não é o fundo e as letras saem trocadas
+            q = (borda // 16).astype(int)
+            chave = q[:, 0] * 256 + q[:, 1] * 16 + q[:, 2]
+            vals, cnt = np.unique(chave, return_counts=True)
+            ref = np.median(borda[chave == vals[np.argmax(cnt)]], 0)
             m = dist_cor(reg, ref) > limiar
         full = np.zeros((self.H, self.W), bool)
         full[y0:y1, x0:x1] = m
@@ -236,7 +325,13 @@ class Pagina:
         miolo = ndi.binary_erosion(texto, disco(1))
         if miolo.sum() < 0.2 * texto.sum():
             miolo = texto
-        cor = np.median(self.rgb[miolo], 0)
+        # cor MAIS FREQUENTE do miolo (não a mediana): a máscara pode pegar um pedaço de arte junto
+        # (ex.: lateral cinza ao lado do texto) e a mediana vira uma mistura que não é a das letras
+        pix = self.rgb[miolo]
+        q = (pix // 16).astype(int)
+        chave = q[:, 0] * 256 + q[:, 1] * 16 + q[:, 2]
+        vals, cnt = np.unique(chave, return_counts=True)
+        cor = np.median(pix[chave == vals[np.argmax(cnt)]], 0)
         contorno = None
         # contorno: anel em volta do miolo, de cor uniforme, diferente do miolo e (mais uniforme
         # que o que está em volta dele ou diferente do fundo)

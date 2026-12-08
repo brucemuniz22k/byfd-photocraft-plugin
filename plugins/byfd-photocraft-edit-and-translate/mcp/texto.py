@@ -70,6 +70,16 @@ def _norm(s):
     return re.sub(r'[^a-z0-9]', '', s)
 
 
+def _classe_estilo(nome):
+    """(negrito, itálico) de um nome de estilo, em inglês ou português, mesmo com acento estragado."""
+    n = _norm(nome.replace('_', ' '))
+    if nome in ESTILOS:  # nomes do plugin: normal, italico, negrito, negrito_italico
+        return ('negrito' in nome, 'italico' in nome)
+    negrito = any(p in n for p in ('bold', 'negrito', 'heavy', 'black', 'neg'))
+    italico = any(p in n for p in ('lic', 'obliq', 'oblq', 'inclin'))  # italic, itálico, it?lico
+    return (negrito, italico)
+
+
 def estilos_da_familia(familia):
     idx = indice_fontes()
     f = idx.get(familia.lower())
@@ -94,6 +104,25 @@ def achar_fonte(familia, estilo='normal'):
         raise RuntimeError(f'Fonte "{familia}" não encontrada nas pastas de fontes. '
                            + (f'Parecidas: {", ".join(parecidas)}.' if parecidas else
                               'Instale a fonte (para todos os usuários ou só para você) ou escolha outra.'))
+    v = _estilo_na_familia(fam, estilo)
+    if v is not None:
+        return v
+    # A família não tem o estilo: procura uma "irmã" instalada com o mesmo nome e um sufixo
+    # (ex.: "Lula Borges" só tem itálicos, "Lula Borges 3" tem Normal/Italic/Bold/Bold Italic).
+    alvo = _norm(familia)
+    for k in sorted(idx):
+        if k != familia.lower() and _norm(k).startswith(alvo) and _norm(k) != alvo:
+            v = _estilo_na_familia(idx[k], estilo)
+            if v is not None:
+                return v
+    if estilo == 'normal':
+        raise RuntimeError(f'A fonte "{familia}" não tem estilo normal (só {", ".join(sorted(fam))}). '
+                           'Escolha o estilo pedido ou outra fonte.')
+    raise RuntimeError(f'A fonte "{familia}" não tem o estilo "{estilo}". Estilos instalados: {", ".join(sorted(fam))}.')
+
+
+def _estilo_na_familia(fam, estilo):
+    """O arquivo do estilo pedido numa família ({estilo: (arquivo, indice, familia, estilo)}), ou None."""
     desejos = ESTILOS.get(estilo, [estilo])
     for d in desejos:
         for est, v in fam.items():
@@ -103,9 +132,14 @@ def achar_fonte(familia, estilo='normal'):
         for est, v in fam.items():
             if d.lower() in est.lower():
                 return v
-    if estilo == 'normal':
-        return next(iter(fam.values()))
-    raise RuntimeError(f'A fonte "{familia}" não tem o estilo "{estilo}". Estilos instalados: {", ".join(sorted(fam))}.')
+    # Nomes em português ou com acento estragado pela fonte ("Itálico", "It?lico", "Negrito_Itálico"):
+    # classifica cada estilo instalado em (negrito, itálico) e pega o que bate com o pedido.
+    alvo = _classe_estilo(estilo) if estilo in ESTILOS else None
+    if alvo is not None:
+        for est, v in fam.items():
+            if _classe_estilo(est) == alvo:
+                return v
+    return None
 
 
 # ---------------------------------------------------------------- hifenização simples (PT-BR)
