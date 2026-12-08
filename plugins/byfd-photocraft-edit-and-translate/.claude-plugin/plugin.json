@@ -1,0 +1,10 @@
+{
+  "name": "byfd-photocraft-edit-and-translate",
+  "version": "0.2.0",
+  "description": "BYFD Photocraft - Edit and Translate: limpar balões, redesenhar a arte sob o texto e traduzir mangá/HQ no PhotoCraft, controlado pelo Claude via canal de controle local (sem usar o mouse).",
+  "author": {
+    "name": "BYFD"
+  },
+  "keywords": ["manga", "comic", "hq", "scanlation", "typesetting", "photocraft", "traducao", "byfd"],
+  "license": "MIT"
+}
