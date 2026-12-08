@@ -10,25 +10,29 @@ A Claude plugin that **cleans, redraws and translates manga/comics** in PhotoCra
 |---|---|
 | ![Original page, in English](exemplos/antes.png) | ![Same page cleaned and translated into Brazilian Portuguese by the plugin](exemplos/depois.png) |
 
-The cleanup goes on a "Limpeza" layer, a mask keeps the white inside the balloons, and the text sits on editable type layers in the Lula Borges font.
+The cleanup goes on a "Limpeza" layer, a mask keeps the white inside the balloons, and the text sits on editable type layers in the Lula Borges font. Art by the owner of this repository, used with permission as a demo only.
 
 ## What's inside
 
 - **Skill `limpar-e-traduzir-manga`**, which covers:
-  - cleaning flat and gradient balloons;
+  - cleaning flat and gradient balloons, and text over the art;
   - redrawing the art under the text;
   - font, style, color and outline of the lettering;
-  - translation rules for Brazilian Portuguese (PT-BR).
+  - translation rules for Brazilian Portuguese (PT-BR), with a glossary and a memory for each series;
+  - a "clean only" mode and review in a table.
 - **MCP server `byfd-photocraft`**, with these tools:
-  - `photocraft_status`: checks that PhotoCraft is open with the control channel on;
-  - `photocraft_commands`: lists the commands your PhotoCraft version accepts;
-  - `photocraft_call`: runs a command in PhotoCraft;
-  - `photocraft_screenshot`: captures the window to check the result;
-  - `photocraft_confinar_limpeza`: after cleaning, adds a mask to the "Limpeza" layer so the white **never spills past the balloon border**. The border, the tails and the art around them stay as in the original. It first shows a preview: blue is the balloon interior, red is what goes back to the original.
+  - `photocraft_verificar`: checks Python, the commands of your PhotoCraft version and whether the font is installed;
+  - `photocraft_abrir_capitulo`: opens a chapter from a **.cbz, .zip or .pdf** file or a folder, with the pages in order;
+  - `photocraft_glossario` and `photocraft_glossario_salvar`: the series **glossary** (`glossario.tsv`) and **memory** (`memoria.md`), so names and the way each character talks stay the same in every chapter. Only the terms that appear on the page are used;
+  - `photocraft_amostrar_cores`: measures on the original page the balloon fill (flat or gradient), the text color, the **outline** and the letter size;
+  - `photocraft_limpar_baloes`: **cleans all balloons at once**, filling each interior with the measured color or **gradient**, along the exact balloon outline. The white never crosses the border;
+  - `photocraft_remover_texto_arte`: erases text **over the art** with PhotoCraft's Remove tool (or Content-Aware Fill), only around the letters and their outline;
+  - `photocraft_encaixar_texto`: creates the translated text already **fitted to the balloon shape**: the largest size that fits, wider lines in the middle of oval balloons, hyphens only when needed, centered, with color and outline;
+  - `photocraft_revisao`: **review in a table** (.tsv, opens in Excel): exports the translations, replaces a term everywhere and applies the corrections to the type layers;
+  - `photocraft_confinar_limpeza`: adds a mask to the "Limpeza" layer that hides any white that spilled past the balloon borders (for cleanups made with rectangles);
+  - `photocraft_status`, `photocraft_commands`, `photocraft_call` and `photocraft_screenshot`: direct access to the control channel and screenshots.
 
   The server **never saves or exports** your file: you do the saving. To allow it, set `PHOTOCRAFT_ALLOW_SAVE=1`.
-
-> The skill and its instructions are written in Portuguese, and its translation rules target PT-BR. Claude still follows them when you talk to it in English. To translate into another language, just say so in your request.
 
 ## Requirements
 
@@ -39,6 +43,7 @@ The cleanup goes on a "Limpeza" layer, a mask keeps the white inside the balloon
     ```powershell
     python -m pip install numpy scipy pillow
     ```
+- Optional, to open chapters in PDF: `python -m pip install pypdfium2`.
 - Recommended: the **Lula Borges** font, installed separately (it has its own license and is not bundled).
 
 ### Which Python the plugin uses
@@ -69,11 +74,17 @@ Use a Python that has numpy, scipy and Pillow installed.
 
 ## How to use
 
-Open your pages in PhotoCraft through the shortcut, then ask Claude something like:
+Open PhotoCraft through the shortcut and ask Claude, for example:
 
-> Clean and translate the pages in C:\...\chapter-1 into Brazilian Portuguese.
+> Open the chapter C:\...\MySeries\ch-05.cbz, clean it and translate it into PT-BR. The series folder is C:\...\MySeries.
 
-Claude shows you the list of translations before applying them. It cleans on a copy of the original layer, named "Limpeza", and puts the text on editable type layers. At the end of each page, it confines the cleanup to the balloons. You do the saving.
+> Just clean the open pages; I'll do the lettering myself.
+
+> Give me the translations in a table so I can review them first.
+
+Claude reads the series glossary and memory, and the whole chapter, before translating. It cleans each page on a "Limpeza" layer (the original layer stays untouched), erases the text over the art and creates the translated text on editable type layers, already fitted to the balloons. At the end of the chapter it saves the new terms to the glossary and a summary to the memory. You do the saving.
+
+The first time, ask: "check whether the plugin is ready". It checks Python, the PhotoCraft version and the font.
 
 ## Found a bug or have an idea?
 

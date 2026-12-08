@@ -10,21 +10,27 @@ Plugin do Claude para **limpar, redesenhar e traduzir mangá/HQ** no PhotoCraft,
 |---|---|
 | ![Página original, em inglês](exemplos/antes.png) | ![Mesma página limpa e traduzida para PT-BR pelo plugin](exemplos/depois.png) |
 
-Limpeza numa camada "Limpeza", máscara que confina o branco aos balões e texto em camadas editáveis com a fonte Lula Borges.
+Limpeza numa camada "Limpeza", máscara que confina o branco aos balões e texto em camadas editáveis com a fonte Lula Borges. Arte: autoria do dono deste repositório, usada com permissão só como demonstração.
 
 ## O que vem dentro
 
 - **Skill `limpar-e-traduzir-manga`**:
-  - limpeza de balão liso e em degradê;
+  - limpeza de balão liso e em degradê, e de texto sobre a arte;
   - redesenho da arte embaixo do texto;
   - fonte, estilo, cor e contorno do texto;
-  - regras de tradução para PT-BR.
+  - regras de tradução para PT-BR, com glossário e memória da obra;
+  - modo "só limpar" e revisão em tabela.
 - **Servidor MCP `byfd-photocraft`**, com estas ferramentas:
-  - `photocraft_status`: confere se o PhotoCraft está aberto com o canal de controle;
-  - `photocraft_commands`: lista os comandos que a sua versão do PhotoCraft aceita;
-  - `photocraft_call`: executa um comando no PhotoCraft;
-  - `photocraft_screenshot`: tira uma captura da janela para conferir o resultado;
-  - `photocraft_confinar_limpeza`: depois da limpeza, coloca uma máscara na camada "Limpeza" para que o branco **não passe da borda dos balões** (borda, pontas e arte em volta continuam como no original). Mostra antes uma prévia: azul é o interior do balão, vermelho é o que volta ao original.
+  - `photocraft_verificar`: confere o Python, os comandos da sua versão do PhotoCraft e se a fonte está instalada;
+  - `photocraft_abrir_capitulo`: abre um capítulo a partir de **.cbz, .zip, .pdf** ou de uma pasta, com as páginas em ordem;
+  - `photocraft_glossario` e `photocraft_glossario_salvar`: **glossário** (`glossario.tsv`) e **memória** (`memoria.md`) da obra, para os nomes e o jeito de falar dos personagens ficarem iguais em todos os capítulos. Só os termos que aparecem na página são usados;
+  - `photocraft_amostrar_cores`: mede na página original a cor do fundo do balão (liso ou degradê), a cor do texto, o **contorno** e o tamanho das letras;
+  - `photocraft_limpar_baloes`: **limpa os balões de uma vez**, preenchendo o interior de cada um com a cor ou o **degradê** medido, pelo contorno exato do balão. O branco não passa da borda;
+  - `photocraft_remover_texto_arte`: apaga texto que está **sobre a arte** com a ferramenta Remover do PhotoCraft (ou o Preenchimento Sensível ao Conteúdo), só em volta das letras e do contorno delas;
+  - `photocraft_encaixar_texto`: cria o texto traduzido já **encaixado no formato do balão**: o maior tamanho que cabe, linhas mais largas no meio do balão oval, hífen só quando precisa, centralizado, com cor e contorno;
+  - `photocraft_revisao`: **revisão em tabela** (.tsv, abre no Excel): exporta as traduções, troca um termo em tudo e aplica as correções nas camadas de texto;
+  - `photocraft_confinar_limpeza`: põe uma máscara na camada "Limpeza" para esconder qualquer branco que tenha passado da borda dos balões (para limpeza feita com retângulos);
+  - `photocraft_status`, `photocraft_commands`, `photocraft_call` e `photocraft_screenshot`: acesso direto ao canal de controle e capturas de tela.
 
   Ele **nunca salva nem exporta** o seu arquivo: quem salva é você. Para liberar, defina `PHOTOCRAFT_ALLOW_SAVE=1`.
 
@@ -37,6 +43,7 @@ Limpeza numa camada "Limpeza", máscara que confina o branco aos balões e texto
     ```powershell
     python -m pip install numpy scipy pillow
     ```
+- Opcional, para abrir capítulos em PDF: `python -m pip install pypdfium2`.
 - Recomendado: a fonte **Lula Borges**, instalada à parte (ela tem licença própria e não vem no plugin).
 
 ### Qual Python o plugin usa
@@ -67,11 +74,17 @@ Use um Python que tenha numpy, scipy e Pillow instalados.
 
 ## Como usar
 
-Abra as páginas no PhotoCraft, pelo atalho, e peça ao Claude, por exemplo:
+Abra o PhotoCraft pelo atalho e peça ao Claude, por exemplo:
 
-> Limpa e traduz as páginas da pasta C:\...\capitulo-1 para PT-BR.
+> Abre o capítulo C:\...\MinhaObra\cap-05.cbz, limpa e traduz para PT-BR. A pasta da obra é C:\...\MinhaObra.
 
-O Claude mostra a lista de traduções antes de aplicar. Ele limpa numa cópia da camada original, chamada "Limpeza", e põe o texto em camadas de texto editáveis. No fim de cada página, confina a limpeza aos balões. Quem salva o arquivo é você.
+> Só limpa as páginas abertas, que eu mesmo letreio.
+
+> Me passa as traduções numa tabela pra eu revisar antes.
+
+O Claude lê o glossário e a memória da obra e o capítulo inteiro antes de traduzir. Limpa cada página numa camada "Limpeza" (a camada original fica intacta), apaga o texto sobre a arte e cria o texto traduzido em camadas de texto editáveis, já encaixadas nos balões. No fim do capítulo, salva os termos novos no glossário e um resumo na memória. Quem salva o arquivo é você.
+
+Na primeira vez, peça: "verifica se o plugin está pronto". Ele confere o Python, a versão do PhotoCraft e a fonte.
 
 ## Encontrou um erro ou tem uma ideia?
 
