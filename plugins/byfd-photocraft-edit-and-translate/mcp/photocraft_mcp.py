@@ -63,7 +63,7 @@ class Channel:
             tok = open(TOKEN_FILE, encoding='ascii').read().strip()
         except OSError:
             raise RuntimeError(f'Arquivo de token não encontrado: {TOKEN_FILE}')
-        self.s = socket.create_connection(('127.0.0.1', PORT), timeout=90)
+        self.s = socket.create_connection(('127.0.0.1', PORT), timeout=600)
         self.f = self.s.makefile('rwb')
         self.n = 0
         self._raw('auth', {'token': tok})
@@ -160,6 +160,151 @@ TOOLS = [
          'preview': {'type': 'string', 'description': 'caminho .png para gravar a prévia'}}}},
 ]
 
+CAIXAS = {'type': 'array', 'items': {'type': 'array', 'items': {'type': 'number'}, 'minItems': 4, 'maxItems': 4},
+          'description': 'uma caixa [x, y, largura, altura] (pixels do documento) em volta de cada bloco de texto ORIGINAL'}
+DOC = {'type': 'integer', 'description': 'índice do documento (aba); padrão: o ativo'}
+TOOLS += [
+    {'name': 'photocraft_verificar',
+     'description': ('Confere se está tudo pronto: Python com numpy/scipy/Pillow, comandos que o plugin usa nesta versão '
+                     'do PhotoCraft (Remover, Sensível ao Conteúdo, laço, degradê, texto, contorno) e se a fonte está '
+                     'instalada. Rode uma vez no começo da sessão.'),
+     'inputSchema': {'type': 'object', 'properties': {'fonte': {'type': 'string', 'description': 'padrão "Lula Borges"'}}}},
+    {'name': 'photocraft_glossario',
+     'description': ('Lê o glossário (glossario.tsv) e a memória (memoria.md) da obra ANTES de traduzir. Com "texto" (o texto '
+                     'original da página ou do capítulo), devolve só os termos que aparecem nele. Use os termos sempre '
+                     'iguais e siga a memória (jeito de falar de cada personagem). Se houver "conflitos", resolva antes.'),
+     'inputSchema': {'type': 'object', 'properties': {
+         'pasta': {'type': 'string', 'description': 'pasta da obra'},
+         'texto': {'type': 'string', 'description': 'texto original para filtrar os termos que importam'},
+         'limite_memoria': {'type': 'integer', 'description': 'máx. de caracteres da memória (padrão 20000)'}},
+         'required': ['pasta']}},
+    {'name': 'photocraft_glossario_salvar',
+     'description': ('Salva termos novos no glossário da obra e acrescenta notas/resumo na memória. Use ao fim de cada '
+                     'capítulo: nomes, golpes, apelidos e bordões novos; e um resumo curto do capítulo e de como cada '
+                     'personagem fala. Termo que já existe com outra tradução NÃO é trocado (volta em "conflitos") a '
+                     'menos que "substituir": true, que só deve ser usado com o OK do usuário.'),
+     'inputSchema': {'type': 'object', 'properties': {
+         'pasta': {'type': 'string'},
+         'termos': {'type': 'array', 'items': {'type': 'object', 'properties': {
+             'original': {'type': 'string'}, 'traducao': {'type': 'string'}, 'nota': {'type': 'string'}},
+             'required': ['original', 'traducao']}},
+         'substituir': {'type': 'boolean'},
+         'memoria': {'type': 'string', 'description': 'notas para acrescentar (ex.: "Kenji fala gírias, chama o irmão de MANO")'},
+         'resumo': {'type': 'object', 'properties': {'capitulo': {'type': 'string'}, 'texto': {'type': 'string'}}}},
+         'required': ['pasta']}},
+    {'name': 'photocraft_amostrar_cores',
+     'description': ('Mede, na página ORIGINAL, para cada caixa de texto: a cor do fundo do balão (liso, ou degradê com as '
+                     'duas cores e a direção), a cor das letras, o contorno (cor e largura) se houver, e o tamanho das '
+                     'letras. Substitui o conta-gotas: use a cor do texto e o contorno no texto traduzido.'),
+     'inputSchema': {'type': 'object', 'properties': {'document': DOC, 'caixas': CAIXAS}, 'required': ['caixas']}},
+    {'name': 'photocraft_limpar_baloes',
+     'description': ('Limpa os balões de uma vez: acha o interior de cada balão a partir da caixa do texto e preenche com a '
+                     'cor do fundo (ou com o degradê medido) na camada "Limpeza" (criada como cópia da página se não '
+                     'existir). Usa o contorno exato do interior: o branco não passa da borda. Caixas que não estão em '
+                     'balão voltam em "fora_de_balao" (use photocraft_remover_texto_arte nelas). Rode antes com '
+                     'dry=true e preview para conferir (azul = área que será limpa, vermelho = fora de balão).'),
+     'inputSchema': {'type': 'object', 'properties': {
+         'document': DOC, 'caixas': CAIXAS,
+         'camada': {'type': 'string', 'description': 'padrão "Limpeza"'},
+         'expandir': {'type': 'integer', 'description': 'cresce a área limpa N px (padrão 0; use 1 se sobrar contorno de letra)'},
+         'dry': {'type': 'boolean'}, 'preview': {'type': 'string', 'description': 'caminho .png da prévia'}},
+         'required': ['caixas']}},
+    {'name': 'photocraft_remover_texto_arte',
+     'description': ('Apaga texto que está sobre a arte (fora de balão) com a ferramenta Remover do PhotoCraft, só em volta '
+                     'das letras, na camada "Limpeza". Se o Remover falhar, usa o Preenchimento Sensível ao Conteúdo. '
+                     'Linhas da arte cortadas pelo texto podem precisar de redesenho à mão depois.'),
+     'inputSchema': {'type': 'object', 'properties': {
+         'document': DOC, 'caixas': CAIXAS,
+         'metodo': {'type': 'string', 'enum': ['remover', 'contentAware']},
+         'margem': {'type': 'integer', 'description': 'px em volta das letras (padrão 3)'},
+         'camada': {'type': 'string'}, 'dry': {'type': 'boolean'}, 'preview': {'type': 'string'}},
+         'required': ['caixas']}},
+    {'name': 'photocraft_encaixar_texto',
+     'description': ('Cria o texto traduzido de UM balão já encaixado: mede com a própria fonte e acha o maior tamanho em que '
+                     'o texto preenche o formato do balão (linhas do meio mais largas em balão oval), quebra palavras '
+                     'longas com hífen, centraliza e põe em caixa alta. Teto do tamanho: ~1,25× o tamanho das letras '
+                     'originais. Aplica cor e contorno. Passe "caixa" (o texto original dentro do balão) ou "area" para '
+                     'texto fora de balão. Estilos: normal (fala), italico (fora do balão, pensamento, gemido baixo), '
+                     'negrito_italico (grito).'),
+     'inputSchema': {'type': 'object', 'properties': {
+         'document': DOC,
+         'caixa': {'type': 'array', 'items': {'type': 'number'}, 'description': '[x, y, w, h] do texto original no balão'},
+         'area': {'type': 'array', 'items': {'type': 'number'}, 'description': '[x, y, w, h] livre (texto fora de balão)'},
+         'texto': {'type': 'string'},
+         'fonte': {'type': 'string', 'description': 'família (padrão "Lula Borges")'},
+         'estilo': {'type': 'string', 'enum': ['normal', 'italico', 'negrito', 'negrito_italico']},
+         'cor': {'type': 'string', 'description': '#rrggbb (use a cor medida do texto original)'},
+         'contorno': {'type': 'object', 'properties': {'cor': {'type': 'string'}, 'largura_px': {'type': 'integer'}}},
+         'margem': {'type': 'number', 'description': '% de folga até a borda do balão (padrão 12)'},
+         'tamanho_max_pt': {'type': 'number'}, 'tamanho_min_pt': {'type': 'number'},
+         'entrelinha': {'type': 'number', 'description': 'múltiplo do tamanho (padrão 1.08)'},
+         'caixa_alta': {'type': 'boolean'}, 'hifenizar': {'type': 'boolean'},
+         'criar': {'type': 'boolean', 'description': 'false = só calcula e devolve as linhas'},
+         'nome': {'type': 'string'}},
+         'required': ['texto']}},
+    {'name': 'photocraft_revisao',
+     'description': ('Revisão em tabela (.tsv, abre no Excel): "exportar" grava as linhas que você passar (pagina, balao, '
+                     'original, traducao, estilo, nota) para o usuário revisar ANTES de aplicar; "exportar_documento" '
+                     'grava os textos já criados no documento (com o id da camada); "ler" devolve as linhas (com as '
+                     'correções do usuário); "substituir" troca um trecho em todas as traduções (ex.: nome de '
+                     'personagem); "aplicar" troca nas camadas de texto do documento o que mudou na tabela.'),
+     'inputSchema': {'type': 'object', 'properties': {
+         'acao': {'type': 'string', 'enum': ['exportar', 'exportar_documento', 'ler', 'substituir', 'aplicar']},
+         'arquivo': {'type': 'string'}, 'document': DOC,
+         'linhas': {'type': 'array', 'items': {'type': 'object'}},
+         'acrescentar': {'type': 'boolean'}, 'pagina': {'type': 'string'},
+         'de': {'type': 'string'}, 'para': {'type': 'string'}, 'coluna': {'type': 'string'}},
+         'required': ['acao', 'arquivo']}},
+    {'name': 'photocraft_abrir_capitulo',
+     'description': ('Abre um capítulo no PhotoCraft a partir de .cbz, .zip, .pdf ou de uma pasta: extrai as páginas em ordem '
+                     'para a pasta "<nome>_paginas" ao lado do arquivo e abre cada uma numa aba (de "limite" em '
+                     '"limite", padrão 10). A pasta precisa estar dentro da pasta liberada para o Claude (padrão Downloads).'),
+     'inputSchema': {'type': 'object', 'properties': {
+         'arquivo': {'type': 'string'}, 'abrir': {'type': 'boolean'},
+         'inicio': {'type': 'integer'}, 'limite': {'type': 'integer'}, 'dpi': {'type': 'integer'}},
+         'required': ['arquivo']}},
+]
+
+
+def _com_previa(res, path):
+    out = [{'type': 'text', 'text': json.dumps(res, ensure_ascii=False)[:60000]}]
+    if path and os.path.exists(path):
+        with open(path, 'rb') as fh:
+            out.append({'type': 'image', 'data': base64.b64encode(fh.read()).decode(), 'mimeType': 'image/png'})
+    return {'content': out}
+
+
+def run_novas(name, args):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    if name == 'photocraft_verificar':
+        import limpeza
+        return text(limpeza.verificar(CH, args))
+    if name == 'photocraft_glossario':
+        import projeto
+        return text(projeto.glossario(args))
+    if name == 'photocraft_glossario_salvar':
+        import projeto
+        return text(projeto.glossario_salvar(args))
+    if name == 'photocraft_amostrar_cores':
+        import limpeza
+        return text(limpeza.amostrar_cores(CH, args))
+    if name == 'photocraft_limpar_baloes':
+        import limpeza
+        return _com_previa(limpeza.limpar_baloes(CH, args), args.get('preview'))
+    if name == 'photocraft_remover_texto_arte':
+        import limpeza
+        return _com_previa(limpeza.remover_texto_arte(CH, args), args.get('preview'))
+    if name == 'photocraft_encaixar_texto':
+        import texto
+        return text(texto.encaixar_texto(CH, args))
+    if name == 'photocraft_revisao':
+        import projeto
+        return text(projeto.revisao(CH, args))
+    if name == 'photocraft_abrir_capitulo':
+        import projeto
+        return text(projeto.abrir_capitulo(CH, args))
+    return None
+
 
 def text(obj):
     return {'content': [{'type': 'text', 'text': obj if isinstance(obj, str) else json.dumps(obj, ensure_ascii=False)[:60000]}]}
@@ -197,6 +342,9 @@ def run_tool(name, args):
             with open(args['preview'], 'rb') as fh:
                 out.append({'type': 'image', 'data': base64.b64encode(fh.read()).decode(), 'mimeType': 'image/png'})
         return {'content': out}
+    r = run_novas(name, args)
+    if r is not None:
+        return r
     raise RuntimeError(f'ferramenta desconhecida: {name}')
 
 
@@ -205,7 +353,7 @@ def handle(msg):
     if m == 'initialize':
         return {'protocolVersion': msg.get('params', {}).get('protocolVersion', PROTOCOL),
                 'capabilities': {'tools': {}},
-                'serverInfo': {'name': 'byfd-photocraft', 'version': '0.2.0'}}
+                'serverInfo': {'name': 'byfd-photocraft', 'version': '0.3.0'}}
     if m == 'tools/list':
         return {'tools': TOOLS}
     if m == 'tools/call':
