@@ -10,7 +10,7 @@ Plugin do Claude para **limpar, redesenhar e traduzir mangá/HQ** no PhotoCraft,
 |---|---|
 | ![Página original, em inglês](exemplos/antes.png) | ![Mesma página limpa e traduzida para PT-BR pelo plugin](exemplos/depois.png) |
 
-Limpeza numa camada "Limpeza", máscara que confina o branco aos balões e texto em camadas editáveis com a fonte Lula Borges. Arte: autoria do dono deste repositório, usada com permissão só como demonstração.
+Limpeza numa camada "Limpeza", máscara que confina o branco aos balões e texto em camadas editáveis com a fonte Lula Borges.
 
 ## O que vem dentro
 

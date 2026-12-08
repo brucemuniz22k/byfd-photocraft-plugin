@@ -10,7 +10,7 @@ A Claude plugin that **cleans, redraws and translates manga/comics** in PhotoCra
 |---|---|
 | ![Original page, in English](exemplos/antes.png) | ![Same page cleaned and translated into Brazilian Portuguese by the plugin](exemplos/depois.png) |
 
-The cleanup goes on a "Limpeza" layer, a mask keeps the white inside the balloons, and the text sits on editable type layers in the Lula Borges font. Art by the owner of this repository, used with permission as a demo only.
+The cleanup goes on a "Limpeza" layer, a mask keeps the white inside the balloons, and the text sits on editable type layers in the Lula Borges font.
 
 ## What's inside
 
