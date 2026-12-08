@@ -1,0 +1,16 @@
+{
+  "name": "byfd-photocraft",
+  "owner": {
+    "name": "BYFD"
+  },
+  "metadata": {
+    "description": "BYFD Photocraft - Edit and Translate: limpeza, redesenho e tradução de mangá/HQ no PhotoCraft, controlado pelo Claude sem mouse."
+  },
+  "plugins": [
+    {
+      "name": "byfd-photocraft-edit-and-translate",
+      "source": "./plugins/byfd-photocraft-edit-and-translate",
+      "description": "BYFD Photocraft - Edit and Translate: skill de limpar e traduzir mangá/HQ + servidor MCP que controla o PhotoCraft pelo canal de controle local."
+    }
+  ]
+}
