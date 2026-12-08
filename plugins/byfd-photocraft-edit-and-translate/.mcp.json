@@ -1,0 +1,1 @@
+{"mcpServers": {"photocraft": {"command": "cmd", "args": ["/c", "${CLAUDE_PLUGIN_ROOT}/mcp/run.cmd"], "env": {"PHOTOCRAFT_PORT": "7878"}}}}
