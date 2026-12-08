@@ -1,5 +1,7 @@
 # BYFD Photocraft - Edit and Translate
 
+**Português** | [English](README.en.md)
+
 Plugin do Claude para **limpar, redesenhar e traduzir mangá/HQ** no PhotoCraft, com o Claude controlando o programa pelo canal de controle local — sem usar o seu mouse.
 
 ## Antes e depois
