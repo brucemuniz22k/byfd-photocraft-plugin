@@ -1,6 +1,6 @@
 {
   "name": "byfd-photocraft-edit-and-translate",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "BYFD Photocraft - Edit and Translate: limpar balões (liso e degradê) e texto sobre a arte, encaixar o texto traduzido no balão, glossário e memória da obra, revisão em tabela e capítulos .cbz/.pdf, no PhotoCraft, controlado pelo Claude via canal de controle local (sem usar o mouse).",
   "author": {
     "name": "BYFD"
