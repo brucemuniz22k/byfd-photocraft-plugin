@@ -10,7 +10,7 @@ A Claude plugin that **cleans, redraws and translates manga/comics** in PhotoCra
 |---|---|
 | ![Original page, in English](exemplos/antes.png) | ![Same page cleaned and translated into Brazilian Portuguese by the plugin](exemplos/depois.png) |
 
-The cleanup goes on a "Limpeza" layer, a mask keeps the white inside the balloons, and the text sits on editable type layers in the Lula Borges font.
+The cleanup goes on a "Limpeza" layer, a mask keeps the white inside the balloons, and the text sits on editable type layers (suggested font: Lula Borges; any other works).
 
 ## What's inside
 
@@ -44,7 +44,7 @@ The cleanup goes on a "Limpeza" layer, a mask keeps the white inside the balloon
     python -m pip install numpy scipy pillow
     ```
 - Optional, to open chapters in PDF: `python -m pip install pypdfium2`.
-- Recommended: the **Lula Borges** font, installed separately (it has its own license and is not bundled).
+- Optional: the **Lula Borges** font, installed separately (it has its own license and is not bundled). It is not required: without it the plugin uses another comic or system font, or the one you ask for.
 
 ### Which Python the plugin uses
 

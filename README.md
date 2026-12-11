@@ -10,7 +10,7 @@ Plugin do Claude para **limpar, redesenhar e traduzir mangá/HQ** no PhotoCraft,
 |---|---|
 | ![Página original, em inglês](exemplos/antes.png) | ![Mesma página limpa e traduzida para PT-BR pelo plugin](exemplos/depois.png) |
 
-Limpeza numa camada "Limpeza", máscara que confina o branco aos balões e texto em camadas editáveis com a fonte Lula Borges.
+Limpeza numa camada "Limpeza", máscara que confina o branco aos balões e texto em camadas editáveis (fonte sugerida: Lula Borges; qualquer outra serve).
 
 ## O que vem dentro
 
@@ -44,7 +44,7 @@ Limpeza numa camada "Limpeza", máscara que confina o branco aos balões e texto
     python -m pip install numpy scipy pillow
     ```
 - Opcional, para abrir capítulos em PDF: `python -m pip install pypdfium2`.
-- Recomendado: a fonte **Lula Borges**, instalada à parte (ela tem licença própria e não vem no plugin).
+- Opcional: a fonte **Lula Borges**, instalada à parte (ela tem licença própria e não vem no plugin). Não é obrigatória: sem ela o plugin usa outra fonte de HQ ou do sistema, ou a que você pedir.
 
 ### Qual Python o plugin usa
 
