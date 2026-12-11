@@ -168,7 +168,7 @@ TOOLS += [
      'description': ('Confere se está tudo pronto: Python com numpy/scipy/Pillow, comandos que o plugin usa nesta versão '
                      'do PhotoCraft (Remover, Sensível ao Conteúdo, laço, degradê, texto, contorno) e se a fonte está '
                      'instalada. Rode uma vez no começo da sessão.'),
-     'inputSchema': {'type': 'object', 'properties': {'fonte': {'type': 'string', 'description': 'padrão "Lula Borges"'}}}},
+     'inputSchema': {'type': 'object', 'properties': {'fonte': {'type': 'string', 'description': 'opcional; sugestão "Lula Borges" (se não estiver instalada, mostra a alternativa usada)'}}}},
     {'name': 'photocraft_glossario',
      'description': ('Lê o glossário (glossario.tsv) e a memória (memoria.md) da obra ANTES de traduzir. Com "texto" (o texto '
                      'original da página ou do capítulo), devolve só os termos que aparecem nele. Use os termos sempre '
@@ -231,7 +231,7 @@ TOOLS += [
          'caixa': {'type': 'array', 'items': {'type': 'number'}, 'description': '[x, y, w, h] do texto original no balão'},
          'area': {'type': 'array', 'items': {'type': 'number'}, 'description': '[x, y, w, h] livre (texto fora de balão)'},
          'texto': {'type': 'string'},
-         'fonte': {'type': 'string', 'description': 'família (padrão "Lula Borges")'},
+         'fonte': {'type': 'string', 'description': 'família (opcional). Sem ela, usa a sugestão Lula Borges se instalada, senão uma fonte de HQ ou do sistema e avisa em aviso_fonte'},
          'estilo': {'type': 'string', 'enum': ['normal', 'italico', 'negrito', 'negrito_italico']},
          'cor': {'type': 'string', 'description': '#rrggbb (use a cor medida do texto original)'},
          'contorno': {'type': 'object', 'properties': {'cor': {'type': 'string'}, 'largura_px': {'type': 'integer'}}},

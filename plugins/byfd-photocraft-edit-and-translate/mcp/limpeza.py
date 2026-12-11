@@ -346,11 +346,11 @@ def remover_texto_arte(ch, args):
             laços = [l for l in I.contornos(a['_m'], simplificar=0.8) if not l[1]]
             if metodo == 'remover':
                 try:
-                    traços = []
+                    # paint.remove recebe um traço por chamada (points), não uma lista de traços
                     for pts, _ in laços:
                         p = [[x, y, 1.0] for x, y in pts] + [[pts[0][0], pts[0][1], 1.0]]
-                        traços.append({'points': p, 'size': 3, 'hardness': 100})
-                    ex(ch, 'paint.remove', {'strokes': traços, 'closeLoops': True, 'layer': camada})
+                        ex(ch, 'paint.remove', {'points': p, 'size': 3, 'hardness': 100,
+                                                'closeLoops': True, 'layer': camada})
                     a['metodo'] = 'remover'
                     continue
                 except Exception as e:  # cai para o preenchimento sensível ao conteúdo
@@ -406,9 +406,18 @@ def verificar(ch, args):
         out['comandos'] = f'PhotoCraft não respondeu: {e}'
     try:
         import texto as T
-        fam = args.get('fonte') or 'Lula Borges'
+        fam = args.get('fonte') or T.FONTE_SUGERIDA
         estilos = T.estilos_da_familia(fam)
-        out['fonte'] = {fam: estilos or 'não encontrada nas pastas de fontes'}
+        if estilos:
+            out['fonte'] = {fam: estilos}
+        elif args.get('fonte'):
+            out['fonte'] = {fam: 'não encontrada nas pastas de fontes'}
+        else:
+            # Lula Borges é só sugestão: informa a alternativa que será usada, sem bloquear nada.
+            _, _, alt, est, _ = T.escolher_fonte(None, 'normal')
+            out['fonte'] = {fam: 'não instalada (opcional, é só a sugestão)',
+                            'usada_no_lugar': f'{alt} ({est})',
+                            'obs': 'Pode seguir normalmente; para escolher outra, passe "fonte" em photocraft_encaixar_texto.'}
     except Exception as e:
         out['fonte'] = str(e)
     return out

@@ -92,6 +92,37 @@ def estilos_da_familia(familia):
     return sorted(f) if f else None
 
 
+# Fonte sugerida: Lula Borges (licença própria, instalada à parte). Não é requisito: se ela não estiver
+# instalada, usa a primeira desta lista que existir na máquina (fontes de HQ comuns e, por fim, as do sistema).
+FONTE_SUGERIDA = 'Lula Borges'
+FONTES_ALTERNATIVAS = ['Lula Borges', 'Anime Ace 2.0 BB', 'Anime Ace', 'CC Wild Words', 'Wild Words',
+                       'Komika Axis', 'Komika Text', 'Bangers', 'Comic Neue', 'Comic Sans MS', 'Chalkboard SE',
+                       'Arial', 'Helvetica', 'Segoe UI', 'DejaVu Sans', 'Liberation Sans', 'Noto Sans']
+
+
+def escolher_fonte(familia=None, estilo='normal'):
+    """Fonte para o texto: (arquivo, indice, familia, estilo, aviso).
+    Com "familia" pedida explicitamente, usa ela (erro se não existir, como antes).
+    Sem "familia", tenta a sugerida e as alternativas na ordem; se a família não tiver o estilo pedido,
+    aceita o normal dela. aviso diz qual alternativa foi usada (None se foi a sugerida)."""
+    if familia:
+        return (*achar_fonte(familia, estilo), None)
+    idx = indice_fontes()
+    candidatas = FONTES_ALTERNATIVAS + sorted(idx)  # por último, qualquer fonte instalada
+    for est in ([estilo, 'normal'] if estilo != 'normal' else ['normal']):
+        for fam in candidatas:
+            try:
+                v = achar_fonte(fam, est)
+            except RuntimeError:
+                continue
+            if _norm(fam) == _norm(FONTE_SUGERIDA):
+                return (*v, None)
+            aviso = (f'A fonte sugerida "{FONTE_SUGERIDA}" não está instalada; usei "{v[2]}" ({v[3]}). '
+                     'Instale a Lula Borges ou passe "fonte" com outra de sua preferência.')
+            return (*v, aviso)
+    raise RuntimeError('Nenhuma fonte encontrada nas pastas de fontes do sistema.')
+
+
 def achar_fonte(familia, estilo='normal'):
     idx = indice_fontes()
     fam = idx.get(familia.lower())
@@ -318,8 +349,8 @@ def encaixar(regiao, texto, fonte_arq, indice=0, tam_max=None, tam_min=8, entrel
             if linhas and len(linhas) == n:
                 if not any(l.endswith('-') for l in linhas):
                     linhas = balancear(palavras, larg, medir) or linhas
-                res = {'tamanho_px': s, 'linhas': linhas, 'cx': cx, 'baseline0': topo + topo_cap,
-                       'entrelinha_px': lh, 'topo': topo, 'base': topo + bloco,
+                res = {'tamanho_px': s, 'linhas': linhas, 'cx': float(cx), 'baseline0': float(topo + topo_cap),
+                       'entrelinha_px': lh, 'topo': float(topo), 'base': float(topo + bloco),
                        'larguras': [round(medir(l) * folga, 1) for l in linhas]}
                 break
         cache[s] = res
@@ -388,9 +419,8 @@ def encaixar_texto(ch, args):
     if args.get('caixa_alta', True):
         texto = texto.upper()
     texto = re.sub(r'\.{3,}|…', '...', texto)
-    familia = args.get('fonte') or 'Lula Borges'
     estilo = args.get('estilo') or 'normal'
-    arq, indice, fam, est = achar_fonte(familia, estilo)
+    arq, indice, fam, est, aviso_fonte = escolher_fonte(args.get('fonte'), estilo)
     reg, b = regiao_do_balao(pg, args)
     # teto do tamanho: perto do tamanho das letras originais (não estoura balão grande com texto curto)
     tam_max = args.get('tamanho_max_pt')
@@ -411,6 +441,8 @@ def encaixar_texto(ch, args):
     out = {'documento': doc['name'], 'fonte': fam, 'estilo': est, 'tamanho_pt': round(pt, 1),
            'entrelinha_pt': round(lead, 1), 'linhas': lay['linhas'],
            'posicao': [round(lay['cx'], 1), round(lay['baseline0'], 1)]}
+    if aviso_fonte:
+        out['aviso_fonte'] = aviso_fonte
     if args.get('criar', True):
         params = {'x': round(lay['cx'], 1), 'y': round(lay['baseline0'], 1), 'text': '\n'.join(lay['linhas']),
                   'align': 'center', 'font': fam, 'fontStyle': est, 'size': round(pt, 2),
