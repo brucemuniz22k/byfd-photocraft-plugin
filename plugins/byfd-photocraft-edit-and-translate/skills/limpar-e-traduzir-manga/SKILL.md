@@ -28,7 +28,7 @@ Se as ferramentas `photocraft_*` estiverem disponíveis, este é o caminho. Elas
 
 ### 0. Preparar (uma vez por sessão)
 1. `photocraft_status`: o PhotoCraft precisa estar aberto pelo atalho com canal de controle. Se não estiver, peça ao usuário para abrir pelo atalho criado em `setup/` (não abra você mesmo).
-2. `photocraft_verificar`: confere Python (numpy, scipy, Pillow), os comandos desta versão do PhotoCraft e se a fonte (padrão **Lula Borges**) está instalada. Se faltar algo, diga ao usuário o que instalar e siga com o que dá.
+2. `photocraft_verificar`: confere Python (numpy, scipy, Pillow), os comandos desta versão do PhotoCraft e a fonte. A **Lula Borges** é só sugestão, não requisito: se não estiver instalada, o plugin usa outra (de HQ ou do sistema) e diz qual; siga normalmente, e no máximo mencione ao usuário que pode instalá-la ou escolher outra. Se faltar Python/comandos, diga o que instalar e siga com o que dá.
 3. Capítulo em arquivo: `photocraft_abrir_capitulo` com o .cbz, .zip, .pdf ou a pasta. Ele extrai as páginas em ordem e abre de 10 em 10. (.cbr/.rar: peça para extrair com o 7-Zip.)
 
 ### 1. Contexto antes de traduzir
