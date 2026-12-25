@@ -20,8 +20,14 @@ The cleanup goes on a "Limpeza" layer, a mask keeps the white inside the balloon
   - font, style, color and outline of the lettering;
   - translation rules for Brazilian Portuguese (PT-BR), with a glossary and a memory for each series;
   - a "clean only" mode and review in a table.
+- **Skill `bruce-way`**: the BYFD way of translating bara/yaoi into PT-BR (spicy vocabulary, each character's voice, moans and ♥, onomatopoeia in Portuguese, clean spelling).
+- **Skill `name-adaptation`** (optional): suggests options to adapt character names to the target language (keep, fix the spelling, translate the meaning or swap for a local name). Nothing changes until you choose.
+- **Skill `font-finder`**: looks at the balloon and cover lettering and suggests a font: Lula Borges as the base for the text, similar free fonts (downloaded only with your OK) or, for covers, the installed font closest to the original title.
 - **MCP server `byfd-photocraft`**, with these tools:
   - `photocraft_verificar`: checks Python, the commands of your PhotoCraft version and whether the font is installed;
+  - `photocraft_analisar_qualidade`: checks the pages before cleaning (resolution, JPEG compression and blocking, gray or color) and, if they are poor, Claude **suggests** improving them;
+  - `photocraft_melhorar_paginas`: improves the pages with **MangaJaNai** (2x, optional, only if you accept). Writes copies to a new folder; the original is never overwritten;
+  - `photocraft_fontes`: lists installed fonts by category and renders a sample sheet to compare with the original lettering;
   - `photocraft_abrir_capitulo`: opens a chapter from a **.cbz, .zip or .pdf** file or a folder, with the pages in order;
   - `photocraft_glossario` and `photocraft_glossario_salvar`: the series **glossary** (`glossario.tsv`) and **memory** (`memoria.md`), so names and the way each character talks stay the same in every chapter. Only the terms that appear on the page are used;
   - `photocraft_amostrar_cores`: measures on the original page the balloon fill (flat or gradient), the text color, the **outline** and the letter size;
@@ -44,7 +50,8 @@ The cleanup goes on a "Limpeza" layer, a mask keeps the white inside the balloon
     python -m pip install numpy scipy pillow
     ```
 - Optional, to open chapters in PDF: `python -m pip install pypdfium2`.
-- Optional: the **Lula Borges** font, installed separately (it has its own license and is not bundled). It is not required: without it the plugin uses another comic or system font, or the one you ask for.
+- Optional: the **Lula Borges** font, installed separately (see the credits below). It is not required: without it the plugin uses another comic or system font, or the one you ask for.
+- Optional, to improve low-quality pages: [MangaJaNai](https://github.com/the-database/MangaJaNaiConverterGui) with its models installed and a GPU. The plugin finds `mangajanai_upscale.exe` on its own; if it doesn't, set `MANGAJANAI_EXE` to its path.
 
 ### Which Python the plugin uses
 
@@ -92,6 +99,14 @@ This project is open to contributions, in English or Portuguese:
 - **Bug**: open a [bug issue](../../issues/new?template=erro.md). Say what you asked Claude, what happened and what you expected, and attach a screenshot. Include your PhotoCraft and plugin versions. Never send token files or personal data.
 - **Idea or improvement**: open an [idea issue](../../issues/new?template=ideia.md). It can be a new tool, a change to the skill or a translation rule.
 - **Code**: pull requests are welcome. Describe what changed and how you tested it.
+
+## Credits
+
+- **Lula Borges font**, created by **Lula Borges** from his own handwriting for comic balloons and released for free to the public under the Creative Commons **CC BY** license. It is the font the plugin suggests for the text. Thank you, Lula, for sharing it with everyone who makes comics! 💛
+  - Page and download: https://lulaborges.blogspot.com/2009/07/fonte-lula-borges-versao-25.html
+  - Version 3.0 on Zenodo: https://doi.org/10.5281/zenodo.18315501
+  - The license asks for the font name in the publication, e.g. "Balloon font: Lula Borges".
+- **MangaJaNai**, by the-database, used (if installed) to improve pages: https://github.com/the-database/MangaJaNaiConverterGui
 
 ## Security
 

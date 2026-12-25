@@ -29,12 +29,15 @@ Se as ferramentas `photocraft_*` estiverem disponíveis, este é o caminho. Elas
 ### 0. Preparar (uma vez por sessão)
 1. `photocraft_status`: o PhotoCraft precisa estar aberto pelo atalho com canal de controle. Se não estiver, peça ao usuário para abrir pelo atalho criado em `setup/` (não abra você mesmo).
 2. `photocraft_verificar`: confere Python (numpy, scipy, Pillow), os comandos desta versão do PhotoCraft e a fonte. A **Lula Borges** é só sugestão, não requisito: se não estiver instalada, o plugin usa outra (de HQ ou do sistema) e diz qual; siga normalmente, e no máximo mencione ao usuário que pode instalá-la ou escolher outra. Se faltar Python/comandos, diga o que instalar e siga com o que dá.
-3. Capítulo em arquivo: `photocraft_abrir_capitulo` com o .cbz, .zip, .pdf ou a pasta. Ele extrai as páginas em ordem e abre de 10 em 10. (.cbr/.rar: peça para extrair com o 7-Zip.)
+3. **Qualidade (opcional)**: antes de abrir o capítulo, rode `photocraft_analisar_qualidade` nas páginas (arquivos ou pasta). Se tudo vier "boa", siga sem comentar. Se houver páginas "pode melhorar" ou "ruim", **sugira** ao usuário na conversa, com os motivos, melhorar com o MangaJaNai, e espere a resposta. Se ele aceitar, `photocraft_melhorar_paginas` (no máximo ~20 por chamada) e abra a pasta `_melhorada` no lugar das originais; as caixas de texto passam a ser medidas nelas (o dobro do tamanho). Se ele recusar, siga com as originais e não pergunte de novo nesta obra.
+4. Capítulo em arquivo: `photocraft_abrir_capitulo` com o .cbz, .zip, .pdf ou a pasta. Ele extrai as páginas em ordem e abre de 10 em 10. (.cbr/.rar: peça para extrair com o 7-Zip.)
 
 ### 1. Contexto antes de traduzir
 1. Descubra a **pasta da obra** (pergunte uma vez se não souber; normalmente a pasta acima da pasta do capítulo).
 2. `photocraft_glossario` com a pasta e com o texto original do capítulo em `texto`: traz só os termos que aparecem e a **memória** (jeito de falar de cada personagem, decisões já tomadas, resumo dos capítulos anteriores). Use os termos **exatamente** como estão. Se vier "conflitos", pergunte ao usuário qual vale.
-3. **Leia o capítulo inteiro antes de traduzir a primeira página** (capturas de cada aba). Piadas, trocadilhos e quem fala com quem dependem do contexto.
+3. **Nomes (opcional)**: em obra nova, ou quando aparecer personagem que não está no glossário, ofereça a skill `name-adaptation` (opções para adaptar os nomes à língua da tradução). Só sugere; sem resposta, os nomes ficam como no original.
+4. **Fonte**: em obra nova ou capa, use a skill `font-finder` para escolher a fonte com o usuário (Lula Borges como base, ou a mais parecida com o original).
+5. **Leia o capítulo inteiro antes de traduzir a primeira página** (capturas de cada aba). Piadas, trocadilhos e quem fala com quem dependem do contexto.
 
 ### 2. Limpeza (por página)
 1. Olhe a página (captura) e anote uma caixa `[x, y, largura, altura]` em pixels do documento em volta de cada bloco de texto original (não pegue onomatopeias). Use `document.inspect` (via `photocraft_call` → `engine.execute`) para saber o tamanho da página.
@@ -106,7 +109,7 @@ Dicas de pintura: pincel duro para quinas e bordas, redondo macio para transiç�
 
 ## Diagramação (texto)
 
-- **Fonte**: prefira uma fonte de mangá/HQ com 3 estilos (ex.: Lula Borges, se o usuário tiver). Compare com as fontes instaladas; se o letreiro original for muito característico, escolha a mais parecida.
+- **Fonte**: prefira uma fonte de mangá/HQ com 3 estilos (ex.: Lula Borges, se o usuário tiver; créditos: fonte CC BY de Lula Borges, cite o nome dela nos créditos da publicação). Para escolher ou achar uma parecida, use a skill `font-finder`. Compare com as fontes instaladas; se o letreiro original for muito característico, escolha a mais parecida.
   - **Normal** (`estilo: "normal"`): fala dentro do balão.
   - **Itálico** (`"italico"`): texto fora do balão, gemidos baixos, pensamentos.
   - **Negrito itálico** (`"negrito_italico"`): gritos, berros, gemidos altos.
@@ -121,6 +124,7 @@ Dicas de pintura: pincel duro para quinas e bordas, redondo macio para transiç�
 - **Nunca mude o sentido.** Pequenas adaptações para soar natural são bem-vindas.
 - Português falado e natural: "TÁ", "PRA", "A GENTE". Use "CÊ" só para personagens caipiras ou bobos; no resto, "VOCÊ".
 - Prefira a frase que um brasileiro diria à tradução literal.
+- **Jeito BYFD**: ao traduzir para o usuário, siga também a skill `bruce-way` (vocabulário, voz dos personagens, gemidos, onomatopeias e ortografia do jeito dele). O glossário e a memória da obra valem por cima dela.
 - **Tom**: siga o que o usuário pedir (ex.: mais formal, mais engraçado, mais ousado). Se não disser, mantenha o tom do original.
 - Mantenha nomes próprios e termos da obra; encantamentos/palavras inventadas ficam como estão.
 - **Consistência**: siga o glossário e a memória da obra (`photocraft_glossario`). Um nome ou golpe traduzido de um jeito fica assim em todos os capítulos.

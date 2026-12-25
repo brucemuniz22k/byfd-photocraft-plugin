@@ -263,6 +263,42 @@ TOOLS += [
          'arquivo': {'type': 'string'}, 'abrir': {'type': 'boolean'},
          'inicio': {'type': 'integer'}, 'limite': {'type': 'integer'}, 'dpi': {'type': 'integer'}},
          'required': ['arquivo']}},
+    {'name': 'photocraft_analisar_qualidade',
+     'description': ('Analisa a qualidade das páginas (arquivos ou pasta) ANTES de limpar: resolução, compressão e blocos de '
+                     'JPEG, cinza ou colorida. Devolve um veredito por página (boa / pode melhorar / ruim) e uma sugestão. '
+                     'Se houver páginas ruins, SUGIRA ao usuário melhorar com o MangaJaNai e espere a resposta; nunca '
+                     'rode a melhora sem ele aceitar. Se tudo estiver bom, siga sem comentar.'),
+     'inputSchema': {'type': 'object', 'properties': {
+         'arquivos': {'type': 'array', 'items': {'type': 'string'}, 'description': 'imagens das páginas'},
+         'pasta': {'type': 'string', 'description': 'pasta com as páginas (em vez de arquivos)'},
+         'limite': {'type': 'integer', 'description': 'máx. de páginas analisadas (padrão 200)'}}}},
+    {'name': 'photocraft_melhorar_paginas',
+     'description': ('Melhora as páginas com o MangaJaNai (2x, sem mexer nos níveis) e grava PNGs numa pasta nova '
+                     '("<pasta>_melhorada"); os originais nunca são sobrescritos. Escolhe o modelo sozinho: MangaJaNai '
+                     'para página cinza (pela altura) e IllustrationJaNai para colorida. SÓ rode depois que o usuário '
+                     'aceitar a sugestão de photocraft_analisar_qualidade. Usa a GPU e pode demorar: mande no máximo '
+                     '~20 páginas por chamada.'),
+     'inputSchema': {'type': 'object', 'properties': {
+         'arquivos': {'type': 'array', 'items': {'type': 'string'}},
+         'pasta': {'type': 'string'},
+         'saida': {'type': 'string', 'description': 'pasta de saída (padrão: <pasta>_melhorada)'},
+         'escala': {'type': 'number', 'description': 'padrão 2'},
+         'modelo': {'type': 'string', 'description': 'caminho de um .onnx específico (opcional)'},
+         'exe': {'type': 'string', 'description': 'caminho do mangajanai_upscale.exe (opcional; padrão: procura sozinho ou MANGAJANAI_EXE)'},
+         'timeout_s': {'type': 'integer'}}}},
+    {'name': 'photocraft_fontes',
+     'description': ('Lista as fontes instaladas, agrupadas por categoria (hq, titulo, manuscrita, serifa, sem_serifa, '
+                     'outra), e diz se a Lula Borges está instalada. Com "amostra" (caminho .png), gera uma folha com '
+                     'a "texto" escrita em cada fonte (de "familias" ou das listadas) para comparar com a letra da capa '
+                     'ou do balão e escolher a mais parecida. Use na skill font-finder.'),
+     'inputSchema': {'type': 'object', 'properties': {
+         'categoria': {'type': 'string', 'enum': ['hq', 'titulo', 'manuscrita', 'serifa', 'sem_serifa', 'outra']},
+         'busca': {'type': 'string', 'description': 'trecho do nome da família'},
+         'amostra': {'type': 'string', 'description': 'caminho .png da folha de amostras (opcional)'},
+         'familias': {'type': 'array', 'items': {'type': 'string'}, 'description': 'famílias para a amostra'},
+         'texto': {'type': 'string', 'description': 'frase da amostra (ex.: o título da capa)'},
+         'fundo': {'type': 'string'}, 'cor': {'type': 'string'},
+         'max': {'type': 'integer', 'description': 'máx. de fontes na amostra sem "familias" (padrão 24)'}}}},
 ]
 
 
@@ -300,6 +336,16 @@ def run_novas(name, args):
     if name == 'photocraft_revisao':
         import projeto
         return text(projeto.revisao(CH, args))
+    if name == 'photocraft_analisar_qualidade':
+        import qualidade
+        return text(qualidade.analisar_qualidade(args))
+    if name == 'photocraft_melhorar_paginas':
+        import qualidade
+        return text(qualidade.melhorar_paginas(args))
+    if name == 'photocraft_fontes':
+        import fontes
+        res = fontes.listar(args)
+        return _com_previa(res, args.get('amostra'))
     if name == 'photocraft_abrir_capitulo':
         import projeto
         return text(projeto.abrir_capitulo(CH, args))
@@ -353,7 +399,7 @@ def handle(msg):
     if m == 'initialize':
         return {'protocolVersion': msg.get('params', {}).get('protocolVersion', PROTOCOL),
                 'capabilities': {'tools': {}},
-                'serverInfo': {'name': 'byfd-photocraft', 'version': '0.3.0'}}
+                'serverInfo': {'name': 'byfd-photocraft', 'version': '0.4.0'}}
     if m == 'tools/list':
         return {'tools': TOOLS}
     if m == 'tools/call':

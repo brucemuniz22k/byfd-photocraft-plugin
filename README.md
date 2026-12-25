@@ -20,8 +20,14 @@ Limpeza numa camada "Limpeza", máscara que confina o branco aos balões e texto
   - fonte, estilo, cor e contorno do texto;
   - regras de tradução para PT-BR, com glossário e memória da obra;
   - modo "só limpar" e revisão em tabela.
+- **Skill `bruce-way`**: o jeito BYFD de traduzir bara/yaoi em PT-BR (vocabulário safado, voz de cada personagem, gemidos e ♥, onomatopeias aportuguesadas, ortografia limpa).
+- **Skill `name-adaptation`** (opcional): sugere opções para adaptar os nomes dos personagens à língua da tradução (manter, ajustar a grafia, traduzir o sentido ou trocar por um nome local). Nada muda sem você escolher.
+- **Skill `font-finder`**: examina a letra dos balões e da capa e sugere a fonte: a Lula Borges como base para o texto, fontes gratuitas parecidas (baixadas só com o seu OK) ou, na capa, a fonte instalada mais parecida com o título original.
 - **Servidor MCP `byfd-photocraft`**, com estas ferramentas:
   - `photocraft_verificar`: confere o Python, os comandos da sua versão do PhotoCraft e se a fonte está instalada;
+  - `photocraft_analisar_qualidade`: analisa as páginas antes de limpar (resolução, compressão e blocos de JPEG, cinza ou colorida) e, se estiverem ruins, o Claude **sugere** melhorar;
+  - `photocraft_melhorar_paginas`: melhora as páginas com o **MangaJaNai** (2x, opcional, só se você aceitar). Grava cópias numa pasta nova; o original nunca é sobrescrito;
+  - `photocraft_fontes`: lista as fontes instaladas por categoria e gera uma folha de amostras para comparar com a letra original;
   - `photocraft_abrir_capitulo`: abre um capítulo a partir de **.cbz, .zip, .pdf** ou de uma pasta, com as páginas em ordem;
   - `photocraft_glossario` e `photocraft_glossario_salvar`: **glossário** (`glossario.tsv`) e **memória** (`memoria.md`) da obra, para os nomes e o jeito de falar dos personagens ficarem iguais em todos os capítulos. Só os termos que aparecem na página são usados;
   - `photocraft_amostrar_cores`: mede na página original a cor do fundo do balão (liso ou degradê), a cor do texto, o **contorno** e o tamanho das letras;
@@ -44,7 +50,8 @@ Limpeza numa camada "Limpeza", máscara que confina o branco aos balões e texto
     python -m pip install numpy scipy pillow
     ```
 - Opcional, para abrir capítulos em PDF: `python -m pip install pypdfium2`.
-- Opcional: a fonte **Lula Borges**, instalada à parte (ela tem licença própria e não vem no plugin). Não é obrigatória: sem ela o plugin usa outra fonte de HQ ou do sistema, ou a que você pedir.
+- Opcional: a fonte **Lula Borges**, instalada à parte (veja os créditos abaixo). Não é obrigatória: sem ela o plugin usa outra fonte de HQ ou do sistema, ou a que você pedir.
+- Opcional, para melhorar páginas em baixa qualidade: o [MangaJaNai](https://github.com/the-database/MangaJaNaiConverterGui) com os modelos instalados e uma placa de vídeo. O plugin acha o `mangajanai_upscale.exe` sozinho; se não achar, defina `MANGAJANAI_EXE` com o caminho dele.
 
 ### Qual Python o plugin usa
 
@@ -92,6 +99,14 @@ Este projeto é aberto a contribuições. Para participar:
 - **Erro**: abra uma [issue de erro](../../issues/new?template=erro.md). Diga o que você pediu ao Claude, o que aconteceu e o que esperava, e anexe uma captura de tela. Informe também as versões do PhotoCraft e do plugin. Não envie arquivos de token nem dados pessoais.
 - **Ideia ou melhoria**: abra uma [issue de ideia](../../issues/new?template=ideia.md). Pode ser uma ferramenta nova, um ajuste na skill ou uma regra de tradução.
 - **Código**: pull requests são bem-vindos. Descreva o que mudou e como você testou.
+
+## Créditos
+
+- **Fonte Lula Borges**, criada por **Lula Borges** a partir da própria letra para balões de quadrinhos e liberada de graça ao público na licença Creative Commons **CC BY**. É a fonte que o plugin sugere para o texto. Obrigado, Lula, por compartilhar ela com todo mundo que faz quadrinhos! 💛
+  - Página e download: https://lulaborges.blogspot.com/2009/07/fonte-lula-borges-versao-25.html
+  - Versão 3.0 no Zenodo: https://doi.org/10.5281/zenodo.18315501
+  - A licença pede o nome da fonte na publicação, ex.: "Fonte utilizada nos balões: Lula Borges".
+- **MangaJaNai**, de the-database, usado (se instalado) para melhorar páginas: https://github.com/the-database/MangaJaNaiConverterGui
 
 ## Segurança
 
