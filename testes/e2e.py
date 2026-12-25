@@ -1,5 +1,5 @@
 """Teste de ponta a ponta sem o PhotoCraft: python testes/gerar_pagina.py pagina.png && python testes/e2e.py pagina.png
-(precisa da fonte DejaVu Sans; --falha simula o Remover falhando)."""
+(usa Arial no Windows/macOS ou DejaVu Sans no Linux; --falha simula o Remover falhando)."""
 import sys, json, os
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, '..', 'plugins', 'byfd-photocraft-edit-and-translate', 'mcp'))
@@ -9,11 +9,20 @@ from PIL import Image
 import fake_pc, limpeza as L, texto as T
 pag = next((a for a in sys.argv[1:] if not a.startswith('--')), 'pagina.png')
 g=json.load(open(pag+'.json'))
-arq,idx,fam,est=T.achar_fonte('DejaVu Sans','negrito')
-arq2,_,fam2,est2=T.achar_fonte('DejaVu Sans','negrito_italico')
+def _fonte_teste():
+    for f in ('Arial', 'DejaVu Sans', 'Liberation Sans'):
+        try:
+            T.achar_fonte(f, 'negrito'); T.achar_fonte(f, 'negrito_italico')
+            return f
+        except RuntimeError:
+            pass
+    sys.exit('Instale Arial ou DejaVu Sans (com negrito e negrito itálico) para rodar o teste.')
+FONTE = _fonte_teste()
+arq,idx,fam,est=T.achar_fonte(FONTE,'negrito')
+arq2,_,fam2,est2=T.achar_fonte(FONTE,'negrito_italico')
 pc=fake_pc.FakePC(os.path.abspath(pag), fontes={(fam,est):arq,(fam2,est2):arq2}, remove_falha='--falha' in sys.argv)
 caixas={k:v['caixa'] for k,v in g.items()}
-print('verificar', json.dumps(L.verificar(pc,{'fonte':'DejaVu Sans'}),ensure_ascii=False)[:400])
+print('verificar', json.dumps(L.verificar(pc,{'fonte':FONTE}),ensure_ascii=False)[:400])
 cores=L.amostrar_cores(pc,{'caixas':list(caixas.values())})
 for r in cores['resultado']: print(' cores', r)
 d=L.limpar_baloes(pc,{'caixas':list(caixas.values()),'dry':True,'preview':'prev_limpar.png'})
@@ -27,10 +36,10 @@ trad={'liso':'OLÁ, MEU AMIGO! QUANTO TEMPO!','degrade':'O QUE ESTÁ ACONTECENDO
 cor_por={tuple(x['caixa']):x for x in cores['resultado']}
 for k,t in trad.items():
     c=cor_por[tuple(caixas[k])]
-    r=T.encaixar_texto(pc,{'caixa':caixas[k],'texto':t,'fonte':'DejaVu Sans','estilo':'negrito','cor':c['texto'],'contorno':c['contorno']})
+    r=T.encaixar_texto(pc,{'caixa':caixas[k],'texto':t,'fonte':FONTE,'estilo':'negrito','cor':c['texto'],'contorno':c['contorno']})
     print('texto',k,r)
 c=cor_por[tuple(caixas['arte'])]
-r=T.encaixar_texto(pc,{'area':caixas['arte'],'texto':'BUM CRASH','fonte':'DejaVu Sans','estilo':'negrito_italico','cor':c['texto'],'contorno':c['contorno'],'margem':0})
+r=T.encaixar_texto(pc,{'area':caixas['arte'],'texto':'BUM CRASH','fonte':FONTE,'estilo':'negrito_italico','cor':c['texto'],'contorno':c['contorno'],'margem':0})
 print('texto arte',r)
 out=pc.composto(); out.save('resultado.png')
 # conferências: fora dos balões e das áreas de arte, a camada Limpeza é igual ao original

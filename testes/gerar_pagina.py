@@ -6,7 +6,15 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1000, 1400
-FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+import os
+
+# Fonte negrito para desenhar a página de teste: Windows primeiro, depois Linux e macOS.
+_CANDIDATAS = [os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts', 'arialbd.ttf'),
+               '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+               '/Library/Fonts/Arial Bold.ttf', '/System/Library/Fonts/Supplemental/Arial Bold.ttf']
+FONT = next((f for f in _CANDIDATAS if os.path.isfile(f)), None)
+if FONT is None:
+    sys.exit('Nenhuma fonte negrito encontrada (Arial Bold ou DejaVu Sans Bold).')
 
 
 def main(out):
